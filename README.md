@@ -61,6 +61,8 @@ The tool adds up file sizes. This can differ from the space used on disk:
 - Compressed files use less space than their size
 - Cloud placeholders, such as online-only OneDrive files, count with their full size but use almost no space
 
+On Windows the sizes come from the folder listing, because opening every file would be slower. They can be out of date for files that are still being written and for files with several hard links.
+
 ## How it is built
 
 | Part of `disk_usage.py` | Job |

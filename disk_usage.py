@@ -75,6 +75,8 @@ def scan(path, top=10, min_size=0):
 
         for entry in entries:
             try:
+                # On Windows this uses the data of the folder listing. That is fast, but
+                # the size can be out of date for open files and hard links.
                 info = entry.stat(follow_symlinks=False)
             except OSError:
                 skipped_files += 1
