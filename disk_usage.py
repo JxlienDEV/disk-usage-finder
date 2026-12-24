@@ -181,6 +181,11 @@ def main():
     # An empty path would become the current folder, so it is checked separately.
     if not args.path or not os.path.isdir(long_path(args.path)):
         parser.error(f"PATH is not an existing folder: {args.path}")
+    # scan only counts unreadable folders, so an unreadable PATH would look like an empty one.
+    try:
+        os.scandir(long_path(args.path)).close()
+    except OSError as error:
+        parser.error(f"cannot read PATH: {error.strerror}")
 
     # Older consoles cannot print every character. Escape those instead of crashing.
     sys.stdout.reconfigure(errors="backslashreplace")

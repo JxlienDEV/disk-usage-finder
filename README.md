@@ -51,7 +51,7 @@ python disk_usage.py PATH [--top 10] [--min-size 100MB] [--json]
 | `--min-size` | Hides smaller folders and files, for example `500KB` or `1.5GB`. The total still includes them. |
 | `--json` | Prints the result as JSON with sizes in bytes |
 
-1 KB is 1024 bytes, as in Windows Explorer. A wrong path or option ends with a message and exit code 2.
+1 KB is 1024 bytes, as in Windows Explorer. A wrong option or a path that is missing or cannot be read ends with a message and exit code 2.
 
 ## What the numbers mean
 

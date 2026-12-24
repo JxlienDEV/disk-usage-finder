@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import os
 import subprocess
@@ -6,7 +8,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from disk_usage import format_report, format_size, long_path, parse_size, scan
+from disk_usage import format_report, format_size, long_path, main, parse_size, scan
 
 SCRIPT = os.path.join(os.path.dirname(os.path.dirname(__file__)), "disk_usage.py")
 
@@ -218,6 +220,19 @@ class CommandLineTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 2)
                 self.assertIn(message, result.stderr)
                 self.assertNotIn("Traceback", result.stderr)
+
+    def test_unreadable_path_ends_with_code_2(self):
+        # Simulated like in test_counts_unreadable_folders, so main runs in this process.
+        errors = io.StringIO()
+        with (
+            mock.patch("sys.argv", ["disk_usage.py", self.root]),
+            mock.patch("os.scandir", side_effect=PermissionError(13, "Access denied")),
+            contextlib.redirect_stderr(errors),
+            self.assertRaises(SystemExit) as caught,
+        ):
+            main()
+        self.assertEqual(caught.exception.code, 2)
+        self.assertIn("cannot read PATH: Access denied", errors.getvalue())
 
 
 if __name__ == "__main__":
