@@ -30,7 +30,7 @@ The folder `sample` was generated for this example. The largest entry of each li
 - Shows the largest direct subfolders, each with everything below it
 - Shows the largest single files at any depth
 - Only reads, never changes or deletes anything
-- Does not follow symlinks or Windows junctions, so nothing is counted twice through a link
+- Does not follow symlinks or Windows junctions, so a linked folder is not counted again
 - Skips folders it cannot read and reports how many
 - Handles very deep folders and file names the console cannot print
 - No dependencies
