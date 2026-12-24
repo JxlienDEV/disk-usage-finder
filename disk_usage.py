@@ -178,7 +178,8 @@ def main():
         min_size = parse_size(args.min_size)
     except ValueError as error:
         parser.error(f"--min-size: {error}")
-    if not os.path.isdir(long_path(args.path)):
+    # An empty path would become the current folder, so it is checked separately.
+    if not args.path or not os.path.isdir(long_path(args.path)):
         parser.error(f"PATH is not an existing folder: {args.path}")
 
     # Older consoles cannot print every character. Escape those instead of crashing.

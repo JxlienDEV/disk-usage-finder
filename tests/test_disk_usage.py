@@ -209,6 +209,7 @@ class CommandLineTest(unittest.TestCase):
         for args, message in [
             ([os.path.join(self.root, "missing")], "not an existing folder"),
             ([SCRIPT], "not an existing folder"),
+            ([""], "not an existing folder"),
             ([self.root, "--min-size", "big"], "not a valid size"),
             ([self.root, "--top", "0"], "at least 1"),
         ]:
