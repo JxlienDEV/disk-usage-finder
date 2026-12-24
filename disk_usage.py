@@ -18,7 +18,8 @@ BAR_WIDTH = 20
 
 def parse_size(text):
     """Turn a size like "100MB" into a number of bytes."""
-    match = re.fullmatch(r"([0-9]+(?:\.[0-9]+)?) ?([KMGT]?B)?", text.strip().upper())
+    # At most 15 digits, because float() turns extremely long numbers into infinity.
+    match = re.fullmatch(r"([0-9]{1,15}(?:\.[0-9]+)?) ?([KMGT]?B)?", text.strip().upper())
     if not match:
         raise ValueError(f"not a valid size: {text!r} (example: 100MB)")
     number, unit = match.groups()

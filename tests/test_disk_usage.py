@@ -32,7 +32,7 @@ class ParseSizeTest(unittest.TestCase):
         self.assertEqual(parse_size(" 1.5 gb "), 1536 * 1024**2)
 
     def test_invalid_sizes(self):
-        for text in ["", "big", "MB", "-5MB", "1.2.3MB", "10XB"]:
+        for text in ["", "big", "MB", "-5MB", "1.2.3MB", "10XB", "9" * 400]:
             with self.subTest(text=text), self.assertRaises(ValueError):
                 parse_size(text)
 
