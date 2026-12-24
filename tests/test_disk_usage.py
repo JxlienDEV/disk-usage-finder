@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 import sys
@@ -5,7 +6,9 @@ import tempfile
 import unittest
 from unittest import mock
 
-from disk_usage import format_size, long_path, parse_size, scan
+from disk_usage import format_report, format_size, long_path, parse_size, scan
+
+SCRIPT = os.path.join(os.path.dirname(os.path.dirname(__file__)), "disk_usage.py")
 
 
 def write_file(folder, name, size):
@@ -150,6 +153,70 @@ class ScanTest(unittest.TestCase):
                 os.rmdir(folder)
         self.assertEqual(result["folders"], [{"name": "d", "size": 7}])
         self.assertEqual(result["skipped_folders"], 0)
+
+
+class FormatReportTest(unittest.TestCase):
+    def test_bars_and_skipped_folders(self):
+        report = format_report(
+            {
+                "total_size": 3072,
+                "file_count": 2,
+                "skipped_folders": 1,
+                "skipped_files": 0,
+                "folders": [{"name": "a", "size": 2048}, {"name": "b", "size": 1024}],
+                "files": [],
+            }
+        )
+        self.assertIn("Total: 3.0 KB in 2 files", report)
+        self.assertIn("2.0 KB  " + "#" * 20 + "  a", report)
+        self.assertIn("1.0 KB  " + "#" * 10 + " " * 10 + "  b", report)
+        self.assertIn("(none)", report)
+        self.assertIn("1 folders, 0 files", report)
+
+
+class CommandLineTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = temp.name
+
+    def run_script(self, *args):
+        # ASCII is the strictest console, so every special character is a test case.
+        return subprocess.run(
+            [sys.executable, SCRIPT, *args],
+            capture_output=True,
+            text=True,
+            env={**os.environ, "PYTHONIOENCODING": "ascii"},
+        )
+
+    def test_name_the_console_cannot_print(self):
+        write_file(self.root, "\u65e5\u672c.txt", 5)
+        result = self.run_script(self.root)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("\\u65e5\\u672c.txt", result.stdout)
+
+    @unittest.skipIf(os.name == "nt", "Windows does not allow these file names")
+    def test_line_break_in_a_name(self):
+        write_file(self.root, "a\nb.txt", 5)
+        self.assertIn("a\\nb.txt", self.run_script(self.root).stdout)
+
+    def test_json(self):
+        write_file(self.root, "docs/a.txt", 5)
+        result = json.loads(self.run_script(self.root, "--json").stdout)
+        self.assertEqual(result["folders"], [{"name": "docs", "size": 5}])
+
+    def test_wrong_input_ends_with_code_2(self):
+        for args, message in [
+            ([os.path.join(self.root, "missing")], "not an existing folder"),
+            ([SCRIPT], "not an existing folder"),
+            ([self.root, "--min-size", "big"], "not a valid size"),
+            ([self.root, "--top", "0"], "at least 1"),
+        ]:
+            with self.subTest(args=args):
+                result = self.run_script(*args)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(message, result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
 
 
 if __name__ == "__main__":

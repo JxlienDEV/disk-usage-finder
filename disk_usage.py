@@ -1,14 +1,19 @@
 """Find the largest folders and files under a path. Read only."""
 
+import argparse
 import heapq
+import json
 import os
 import re
 import stat
+import sys
 
 UNITS = ["B", "KB", "MB", "GB", "TB"]
 
 # Windows marks a junction with this number. Python 3.11 has no is_junction() yet.
 JUNCTION_TAG = 0xA0000003
+
+BAR_WIDTH = 20
 
 
 def parse_size(text):
@@ -106,3 +111,79 @@ def scan(path, top=10, min_size=0):
             for size, file in sorted(largest_files, reverse=True)
         ],
     }
+
+
+def printable(name):
+    """Escape line breaks and other control characters in a file name."""
+    return "".join(
+        char if char.isprintable() else char.encode("unicode_escape").decode()
+        for char in name
+    )
+
+
+def format_table(entries):
+    """Return one line per entry: size, bar and name. The largest entry has a full bar."""
+    if not entries:
+        return "  (none)"
+    largest = entries[0]["size"] or 1  # avoids a division by zero for empty files
+    lines = []
+    for entry in entries:
+        bar = "#" * round(entry["size"] / largest * BAR_WIDTH)
+        size = format_size(entry["size"])
+        lines.append(f"  {size:>9}  {bar:<{BAR_WIDTH}}  {printable(entry['name'])}")
+    return "\n".join(lines)
+
+
+def format_report(result):
+    """Turn the result of scan into the text for the console."""
+    lines = [
+        f"Total: {format_size(result['total_size'])} in {result['file_count']} files",
+        "",
+        "Largest folders",
+        format_table(result["folders"]),
+        "",
+        "Largest files",
+        format_table(result["files"]),
+    ]
+    if result["skipped_folders"] or result["skipped_files"]:
+        lines += [
+            "",
+            f"Skipped because they could not be read: "
+            f"{result['skipped_folders']} folders, {result['skipped_files']} files",
+        ]
+    return "\n".join(lines)
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Find the largest folders and files under a path. Read only."
+    )
+    parser.add_argument("path", metavar="PATH", help="folder to look at")
+    parser.add_argument(
+        "--top", type=int, default=10, help="number of entries per list (default: 10)"
+    )
+    parser.add_argument(
+        "--min-size", default="0", help="hide smaller entries, for example 100MB"
+    )
+    parser.add_argument("--json", action="store_true", help="print JSON, sizes in bytes")
+    args = parser.parse_args()
+
+    # parser.error prints the message and ends the program with exit code 2.
+    if args.top < 1:
+        parser.error("--top must be at least 1")
+    try:
+        min_size = parse_size(args.min_size)
+    except ValueError as error:
+        parser.error(f"--min-size: {error}")
+    if not os.path.isdir(long_path(args.path)):
+        parser.error(f"PATH is not an existing folder: {args.path}")
+
+    # Older consoles cannot print every character. Escape those instead of crashing.
+    sys.stdout.reconfigure(errors="backslashreplace")
+
+    result = scan(args.path, args.top, min_size)
+    print(json.dumps(result, indent=2) if args.json else format_report(result))
+
+
+if __name__ == "__main__":
+    main()
